@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: theme("colors.canvas");
+  color: theme("colors.ink");
+}
+.dark body {
+  background: #0b1220;
+  color: #e2e8f0;
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl2 shadow-card p-5 bg-white dark:bg-slate-800/80 dark:shadow-none dark:ring-1 dark:ring-slate-700;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition;
+  }
+  .btn-primary {
+    @apply btn bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply btn bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-slate-700 dark:text-brand-100 dark:hover:bg-slate-600;
+  }
+  .btn-danger {
+    @apply btn bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/15 dark:text-red-300;
+  }
+  .input {
+    @apply w-full rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium;
+  }
+  .pill-green {
+    @apply chip bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300;
+  }
+  .pill-blue {
+    @apply chip bg-brand-50 text-brand-700 dark:bg-brand-500/20 dark:text-brand-100;
+  }
+  .pill-gray {
+    @apply chip bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300;
+  }
+  .pill-red {
+    @apply chip bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300;
+  }
+  .surface-soft {
+    @apply bg-slate-50 dark:bg-slate-900/60;
+  }
+  .hover-surface {
+    @apply hover:bg-slate-50 dark:hover:bg-slate-700/60;
+  }
+  .divide-rows > * + * {
+    @apply border-t border-slate-100 dark:border-slate-700;
+  }
+}

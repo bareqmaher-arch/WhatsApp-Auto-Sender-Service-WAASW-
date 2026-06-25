@@ -1,0 +1,222 @@
+// WAASW Prisma schema
+// Multi-tenant: every row is scoped to a User.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WaSessionStatus {
+  PENDING_QR
+  CONNECTING
+  CONNECTED
+  DISCONNECTED
+  LOGGED_OUT
+  BANNED
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+enum ScheduleStatus {
+  SCHEDULED
+  SENDING
+  SENT
+  PARTIAL
+  FAILED
+  CANCELLED
+}
+
+enum LogStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum TargetType {
+  CONTACT
+  GROUP
+}
+
+enum MsgContentType {
+  TEXT
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  STICKER
+  OTHER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  timezone     String   @default("Asia/Baghdad")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  session           WaSession?
+  contacts          Contact[]
+  groups            WaGroup[]
+  audiences         Audience[]
+  scheduledMessages ScheduledMessage[]
+  mediaAssets       MediaAsset[]
+  messages          WaMessage[]
+}
+
+// One linked WhatsApp account per user (MVP). Auth creds live on disk
+// under WA_AUTH_DIR/<userId>; authStateRef points to that folder.
+model WaSession {
+  id           String          @id @default(cuid())
+  userId       String          @unique
+  phoneNumber  String?
+  status       WaSessionStatus @default(PENDING_QR)
+  authStateRef String?
+  lastSeenAt   DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Contact {
+  id        String   @id @default(cuid())
+  userId    String
+  waJid     String
+  name      String?
+  phone     String?
+  isMe      Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  audienceMembers AudienceMember[]
+
+  @@unique([userId, waJid])
+  @@index([userId])
+}
+
+model WaGroup {
+  id                String   @id @default(cuid())
+  userId            String
+  waJid             String
+  subject           String?
+  participantsCount Int      @default(0)
+  updatedAt         DateTime @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  audienceMembers AudienceMember[]
+
+  @@unique([userId, waJid])
+  @@index([userId])
+}
+
+// A named, reusable list of recipients (people and/or groups).
+// Covers "group of people" and "group of groups".
+model Audience {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  members AudienceMember[]
+
+  @@index([userId])
+}
+
+model AudienceMember {
+  id         String     @id @default(cuid())
+  audienceId String
+  type       TargetType
+  contactId  String?
+  groupId    String?
+
+  audience Audience @relation(fields: [audienceId], references: [id], onDelete: Cascade)
+  contact  Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  group    WaGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([audienceId])
+}
+
+model MediaAsset {
+  id        String    @id @default(cuid())
+  userId    String
+  type      MediaType
+  path      String
+  fileName  String?
+  mimeType  String
+  sizeBytes Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scheduledMessages ScheduledMessage[]
+
+  @@index([userId])
+}
+
+model ScheduledMessage {
+  id           String         @id @default(cuid())
+  userId       String
+  status       ScheduleStatus @default(SCHEDULED)
+  body         String?
+  mediaAssetId String?
+  sendAt       DateTime
+  // optional cron-like recurrence string; null = one-shot
+  recurrence   String?
+  // resolved list of WhatsApp JIDs to send to (snapshot at creation)
+  targetJids   String[]
+  // BullMQ job id for cancellation
+  jobId        String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaAsset MediaAsset?  @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  logs       MessageLog[]
+
+  @@index([userId])
+  @@index([status, sendAt])
+}
+
+model MessageLog {
+  id                 String    @id @default(cuid())
+  scheduledMessageId String
+  targetJid          String
+  status             LogStatus @default(PENDING)
+  error              String?
+  sentAt             DateTime?
+  createdAt          DateTime  @default(now())
+
+  scheduledMessage ScheduledMessage @relation(fields: [scheduledMessageId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledMessageId])
+}
+
+// Captured WhatsApp messages (incoming + outgoing) for the read-only chat viewer.
+model WaMessage {
+  id          String         @id @default(cuid())
+  userId      String
+  chatJid     String
+  waMessageId String
+  fromMe      Boolean        @default(false)
+  senderJid   String?
+  type        MsgContentType @default(TEXT)
+  body        String?
+  timestamp   DateTime
+  createdAt   DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, waMessageId])
+  @@index([userId, chatJid, timestamp])
+}

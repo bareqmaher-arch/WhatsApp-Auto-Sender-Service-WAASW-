@@ -1,0 +1,26 @@
+{
+  "name": "waasw",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WhatsApp Auto Sender Web - server-side scheduled WhatsApp messaging (multi-user)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "db:generate": "npm -w @waasw/db run generate",
+    "db:migrate": "npm -w @waasw/db run migrate",
+    "db:studio": "npm -w @waasw/db run studio",
+    "dev": "npx concurrently -n gw,api,wrk,web -c blue,green,magenta,cyan \"npm run dev:gateway\" \"npm run dev:api\" \"npm run dev:worker\" \"npm run dev:web\"",
+    "dev:api": "npm -w @waasw/api run dev",
+    "dev:gateway": "npm -w @waasw/wa-gateway run dev",
+    "dev:worker": "npm -w @waasw/worker run dev",
+    "dev:web": "npm -w @waasw/web run dev",
+    "build": "npm run build --workspaces --if-present",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,35 @@
+node_modules/
+dist/
+.next/
+out/
+build/
+
+# env
+.env
+.env.local
+*.local
+
+# runtime data
+uploads/
+wa-auth/
+*.log
+logs/
+
+# prisma
+packages/db/prisma/*.db
+
+# expo / metro
+.expo/
+.expo-shared/
+*.tsbuildinfo
+expo-env.d.ts
+
+# editor / ai assistants
+.claude/
+CLAUDE.md
+AGENTS.md
+.vscode/
+
+# os
+.DS_Store
+Thumbs.db
